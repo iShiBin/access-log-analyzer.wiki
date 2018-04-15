@@ -1,8 +1,8 @@
 # Objective
 How many times have the local website been visited each day?
 
-# EC2 Configuration
-m4.large: 4 vCPU, 8G RAM
+# Single Node Configuration
+AWS EC2 Ubuntu (m4.large: 4 vCPU, 8G RAM)
 
 # Sample Data
 ```bash
