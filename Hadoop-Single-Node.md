@@ -113,6 +113,13 @@ $ fs -cat log-analyser/daily/part-r-00000
 2017-10-01  4788967
 ```
 
+# Verification
+```bash
+$ grep "01/Oct/2017" localhost_access_log.2017-10-01.ip-40-0-0-214.log | wc -l
+4788967
+```
+
+
 # Optimization
 Use **parallel streaming** to count in the combiner/reducer class.
 ```java
