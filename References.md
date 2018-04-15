@@ -1,0 +1,5 @@
+[Plan and Configure Clusters](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-plan.html)  
+[BlogBest Practices and Tips for Optimizing AWS EMR](https://cloud.netapp.com/blog/optimizing-aws-emr-best-practices)  
+[Hadoop Task Configuration](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-hadoop-task-config.html)  
+[AWS EMR Parallel Mappers?](https://stackoverflow.com/questions/41454796/aws-emr-parallel-mappers)  
+[Amazon EMR: five ways to improve the way you use Hadoop](https://cloudacademy.com/blog/amazon-emr-five-ways-to-improve-the-way-you-use-hadoop/)  
