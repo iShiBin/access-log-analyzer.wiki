@@ -1,4 +1,4 @@
-# Objective
+# Objectives
 * Answer the question: How many users visited this website each day?
 * Learn how to use EMR cluster to run MapReduce using S3 as the input source.
 * Learn how to optimize the configuration of EMR for a big amount of data.
@@ -124,3 +124,154 @@ Job failed as tasks failed. failedMaps:1 failedReduces:0
 It doesn't necessary to re-run this job after bug fix. So moving on!
 
 
+# Make It Better
+
+The above job finished within 45 minutes, let's see how to improve the performance.
+
+**Bottlenecks and Optimization**
+* The input files are on the internet (S3 remote bucket), it could be faster the files are in the same region of the EMR cluster.
+* The much faster way is to download the S3 files to the local HDFS in the cluster.
+* Using more powerful machine (higher RAM, SDD instead of EBS) could also reduce the running time.
+
+How to make it running 2X faster than the previous setup?
+(The cheapest way maybe download all the files and then just using `wc -l` instead of using hadoop 😄)
+
+## Design
+
+Downloading the file could dramatically increase the running speed, however, it violates the purpose to reuse data in S3 buckets. So the only way now is to increase the power of each instance. In order to get 2X performance, it needs at least 2X powerful than the previous one m4.large. Thus, I choose:
+
+| Model     | vCPU | Mem (GiB) | Networking Perf. | SSD Storage (GB) |
+| --------- | ---- | --------- | ---------------- | ---------------- |
+| m3.xlarge | 8    | 15        | Up to 10 Gigabit | 80G              |
+
+## Configuration
+**Network and hardware**
+Availability zone:us-west-2a
+Subnet ID:subnet-5715f52e
+Master: 1 units
+Core: 80 units (10* m3.xlarge)
+Task: 48 units (6* m3.xlarge)
+
+## Execution
+>Tasks for: s-3EI8X6JSCOHRF, Job 1523821110582_0001  
+Task summary: 3210 total tasks - 383 completed, 117 running, 0 failed, 2710 pending, 0 cancelled.  
+
+Now, the number of parallel running tasks doubles from around 50 to almost 120. Cool!
+
+This job finishes after 27 minutes running, which is almost a half of the previous running.
+>Tasks for:Job 1523821110582_0001  
+Task summary: 3210 total tasks - 3210 completed, 0 running, 0 failed, 0 pending, 0 cancelled.
+
+## Running Log
+```
+2018-04-15 20:07:14,310 INFO org.apache.hadoop.mapreduce.Job (main): Job job_1523821110582_0001 completed successfully
+2018-04-15 20:07:14,466 INFO org.apache.hadoop.mapreduce.Job (main): Counters: 55
+	File System Counters
+		FILE: Number of bytes read=20517
+		FILE: Number of bytes written=546472917
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=440730
+		HDFS: Number of bytes written=0
+		HDFS: Number of read operations=3171
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=0
+		S3: Number of bytes read=210254398365
+		S3: Number of bytes written=648
+		S3: Number of read operations=0
+		S3: Number of large read operations=0
+		S3: Number of write operations=0
+	Job Counters 
+		Killed map tasks=3
+		Launched map tasks=3173
+		Launched reduce tasks=39
+		Data-local map tasks=3173
+		Total time spent by all maps in occupied slots (ms)=5468692365
+		Total time spent by all reduces in occupied slots (ms)=3244483620
+		Total time spent by all map tasks (ms)=121526497
+		Total time spent by all reduce tasks (ms)=36049818
+		Total vcore-milliseconds taken by all map tasks=121526497
+		Total vcore-milliseconds taken by all reduce tasks=36049818
+		Total megabyte-milliseconds taken by all map tasks=174998155680
+		Total megabyte-milliseconds taken by all reduce tasks=103823475840
+	Map-Reduce Framework
+		Map input records=533889812
+		Map output records=533889790
+		Map output bytes=8008346850
+		Map output materialized bytes=2034821
+		Input split bytes=440730
+		Combine input records=533889790
+		Combine output records=3301
+		Reduce input groups=33
+		Reduce shuffle bytes=2034821
+		Reduce input records=3301
+		Reduce output records=33
+		Spilled Records=6602
+		Shuffled Maps =123669
+		Failed Shuffles=0
+		Merged Map outputs=123669
+		GC time elapsed (ms)=1891193
+		CPU time spent (ms)=41694260
+		Physical memory (bytes) snapshot=2315772375040
+		Virtual memory (bytes) snapshot=10434531799040
+		Total committed heap usage (bytes)=2227441238016
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=210254398365
+	File Output Format Counters 
+		Bytes Written=648
+```
+
+## Result
+The MR job output is in S3 bucket `access-log-output`. The files are from `part-r-00000` to `part-r-00038`. After merging these files:
+```
+2017-09-30	85
+2017-10-01	14368780
+2017-10-02	16549503
+2017-10-03	16960781
+2017-10-04	16946224
+2017-10-05	16771744
+2017-10-06	15571863
+2017-10-07	14307579
+2017-10-08	14786606
+2017-10-09	17524765
+2017-10-10	20052298
+2017-10-11	19373614
+2017-10-12	19278255
+2017-10-13	19146386
+2017-10-14	17759991
+2017-10-15	17487473
+2017-10-16	20116080
+2017-10-17	20097309
+2017-10-18	19183608
+2017-10-19	19010848
+2017-10-20	17755039
+2017-10-21	15376696
+2017-10-22	15165334
+2017-10-23	18254586
+2017-10-24	18111448
+2017-10-25	18018861
+2017-10-26	17806645
+2017-10-27	16435430
+2017-10-28	14032539
+2017-10-29	13974421
+2017-10-30	17094559
+2017-10-31	16570390
+2017-11-01	50
+```
+
+## Conclusion
+Besides knowing how many users (IP times) access the localhost website, I could also learn:
+
+* AWS EMR could run MapReduce jobs using files in S3 buckets as input.
+* `Instance fleets` is a powerful and cheap way to utilize cloud computing.
+* Handle the exception in map jobs.
+* Bugs are annoying, but it is good chance to learn.
+ 
