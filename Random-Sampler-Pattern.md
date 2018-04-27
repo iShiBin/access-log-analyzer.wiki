@@ -122,7 +122,7 @@ The output sample files are too small (1.3M) and too many (93*15=1395), which is
 ### Solutions
 
 1. CombineFileInputFormat
-2. Merge these small files in reducer task (Winner)
+2. Merge these small files in reducer task (Try)
 
 ```
 $ fs -ls -h access-log/sample/merge
@@ -140,5 +140,11 @@ Modify the source code to get the sample of all the data using AWS EMR, and put 
 JAR location : s3://neu-is/big-data/SamplerMR.jar
 Arguments : SamplerMR -D mapreduce.output.basename=access_log_sample s3://cloudacl/access_log s3://neu-is/big-data/sample
 ```
+
+**Summary**:
+* 3178 tasks, 2.3 hours
+* High S3 read, low S3 write 
+* (Very) Low HDFS IO
+* One output file: 1.9GB
 
 Note: The output file is more than 1G so it is better to compress (gzip) to reduce the size even more.
