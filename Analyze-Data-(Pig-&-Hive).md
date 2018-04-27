@@ -11,7 +11,7 @@
 
 # Analysis
 1. Extract the interested fields: IP, Date, Cat
-2. Map IP -> Geoinformation (
+2. Map IP -> Geoinformation
 3. Aggragation by day, hour, country
 
 # Pig Processing
